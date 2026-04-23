@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+  <meta name="theme-color" content="#0d0f14"/>
+  <meta name="apple-mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+  <meta name="apple-mobile-web-app-title" content="Bills"/>
+  <title>Bills Tracker</title>
+  <link rel="manifest" href="manifest.json"/>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=Syne:wght@400;600;800&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html { font-size: 16px; }
+    body {
+      background: #0d0f14;
+      color: #e2e8f0;
+      font-family: 'DM Mono', 'Courier New', monospace;
+      min-height: 100vh;
+      min-height: 100dvh;
+      overscroll-behavior: none;
+    }
+    ::-webkit-scrollbar { width: 3px; }
+    ::-webkit-scrollbar-track { background: #0d0f14; }
+    ::-webkit-scrollbar-thumb { background: #2d3748; border-radius: 2px; }
+
+    /* ---- Layout ---- */
+    #app { max-width: 600px; margin: 0 auto; }
+
+    /* ---- Header ---- */
+    .header {
+      background: #111318;
+      border-bottom: 1px solid #1e2330;
+      padding: 16px 18px;
+      padding-top: max(16px, env(safe-area-inset-top));
+      position: sticky; top: 0; z-index: 20;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .header-title { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 18px; letter-spacing: -0.5px; color: #fff; }
+    .header-sub { font-size: 10px; color: #4a5568; margin-top: 2px; }
+    .btn-add {
+      background: #e8b86d; color: #0d0f14;
+      border: none; border-radius: 8px;
+      padding: 10px 16px; font-family: 'DM Mono', monospace;
+      font-weight: 500; font-size: 13px; cursor: pointer;
+      transition: opacity .15s, transform .1s;
+      white-space: nowrap;
+    }
+    .btn-add:active { opacity: .8; transform: scale(.97); }
+
+    /* ---- Body padding ---- */
+    .body { padding: 18px 14px; padding-bottom: max(24px, env(safe-area-inset-bottom)); }
+
+    /* ---- Summary grid ---- */
+    .summary-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 18px; }
+    .summary-card {
+      background: #111318; border: 1px solid #1e2330;
+      border-radius: 12px; padding: 14px 12px;
+    }
+    .summary-card.urgent { border-color: rgba(229,57,53,.3); }
+    .summary-label { font-size: 9px; color: #4a5568; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 6px; }
+    .summary-value { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 22px; line-height: 1; }
+    .summary-sub { font-size: 9px; color: #4a5568; margin-top: 4px; }
+
+    /* ---- Filters ---- */
+    .filters { display: flex; gap: 7px; flex-wrap: nowrap; overflow-x: auto; margin-bottom: 16px; padding-bottom: 4px; scrollbar-width: none; }
+    .filters::-webkit-scrollbar { display: none; }
+    .chip {
+      flex-shrink: 0;
+      padding: 5px 11px; border-radius: 20px; font-size: 11px;
+      border: 1px solid #1e2330; background: #111318; color: #718096;
+      cursor: pointer; font-family: 'DM Mono', monospace;
+      transition: all .15s; white-space: nowrap;
+    }
+    .chip.active { background: #e8b86d; color: #0d0f14; border-color: #e8b86d; font-weight: 500; }
+    .chip:active { opacity: .75; }
+
+    /* ---- Bill list ---- */
+    .bill-list { background: #111318; border: 1px solid #1e2330; border-radius: 12px; overflow: hidden; margin-bottom: 18px; }
+    .empty { padding: 40px; text-align: center; color: #2d3748; font-size: 13px; }
+    .bill-row {
+      display: flex; align-items: center; gap: 10px;
+      padding: 13px 14px;
+      border-bottom: 1px solid #1a1f2e;
+      transition: background .1s;
+    }
+    .bill-row:last-child { border-bottom: none; }
+    .bill-row.paid { opacity: .4; }
+    .bill-row:active { background: rgba(255,255,255,.03); }
+
+    /* check circle */
+    .check-btn {
+      width: 22px; height: 22px; border-radius: 50%; flex-shrink: 0;
+      border: 2px solid #2d3748; background: transparent;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; transition: all .15s;
+    }
+    .check-btn.done { background: #4caf50; border-color: #4caf50; }
+
+    /* cat dot */
+    .cat-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+
+    /* bill info */
+    .bill-info { flex: 1; min-width: 0; }
+    .bill-name { font-size: 13px; color: #e2e8f0; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .bill-meta { font-size: 10px; color: #4a5568; margin-top: 2px; }
+
+    /* amount */
+    .bill-amount { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 15px; color: #e8b86d; flex-shrink: 0; }
+
+    /* status badge */
+    .bill-status { font-size: 9px; padding: 3px 7px; border-radius: 4px; flex-shrink: 0; font-weight: 500; white-space: nowrap; }
+
+    /* action btns */
+    .row-actions { display: flex; gap: 6px; flex-shrink: 0; }
+    .row-btn {
+      background: #1a1f2e; border: none; border-radius: 5px;
+      padding: 5px 9px; font-size: 11px; font-family: 'DM Mono', monospace;
+      cursor: pointer; transition: opacity .1s;
+    }
+    .row-btn:active { opacity: .65; }
+
+    /* ---- Category breakdown ---- */
+    .breakdown { background: #111318; border: 1px solid #1e2330; border-radius: 12px; padding: 16px; margin-bottom: 18px; }
+    .section-label { font-size: 9px; color: #4a5568; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 12px; }
+    .cat-row { margin-bottom: 10px; }
+    .cat-row-header { display: flex; justify-content: space-between; margin-bottom: 4px; font-size: 11px; }
+    .cat-bar-bg { height: 4px; background: #1e2330; border-radius: 2px; overflow: hidden; }
+    .cat-bar-fill { height: 100%; border-radius: 2px; transition: width .5s ease; }
+
+    /* ---- Modal overlay ---- */
+    .overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,.78); z-index: 50;
+      display: flex; align-items: flex-end; justify-content: center;
+      animation: fadeIn .15s ease;
+    }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    .modal {
+      background: #111318; border: 1px solid #1e2330;
+      border-radius: 20px 20px 0 0;
+      width: 100%; max-width: 600px;
+      padding: 24px 18px;
+      padding-bottom: max(28px, env(safe-area-inset-bottom));
+      animation: slideUp .2s ease;
+      max-height: 92vh; overflow-y: auto;
+    }
+    @keyframes slideUp { from { transform: translateY(40px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+    .modal-title { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 17px; color: #fff; margin-bottom: 20px; }
+    .field-label { font-size: 9px; color: #4a5568; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 5px; display: block; }
+    .field { margin-bottom: 13px; }
+    input[type=text], input[type=number], select, textarea {
+      width: 100%; background: #0d0f14; border: 1px solid #1e2330;
+      border-radius: 8px; padding: 11px 12px; color: #e2e8f0;
+      font-family: 'DM Mono', monospace; font-size: 14px; outline: none;
+      -webkit-appearance: none; appearance: none;
+    }
+    select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23718096' d='M6 8L1 3h10z'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; padding-right: 32px; }
+    textarea { resize: vertical; }
+    .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .modal-actions { display: flex; gap: 10px; margin-top: 4px; }
+    .btn-cancel { flex: 1; background: #1e2330; color: #718096; border: none; border-radius: 8px; padding: 13px; font-family: 'DM Mono', monospace; font-size: 13px; cursor: pointer; }
+    .btn-save { flex: 2; background: #e8b86d; color: #0d0f14; border: none; border-radius: 8px; padding: 13px; font-family: 'DM Mono', monospace; font-size: 13px; font-weight: 600; cursor: pointer; }
+    .btn-cancel:active, .btn-save:active { opacity: .8; }
+
+    /* ---- Delete confirm ---- */
+    .del-modal { background: #111318; border: 1px solid rgba(229,57,53,.25); border-radius: 16px; padding: 24px 20px; width: calc(100% - 40px); max-width: 340px; text-align: center; animation: slideUp .18s ease; }
+    .del-title { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 16px; margin-bottom: 6px; }
+    .del-sub { font-size: 12px; color: #4a5568; margin-bottom: 20px; }
+    .del-actions { display: flex; gap: 10px; }
+    .btn-del { flex: 1; background: #e53935; color: #fff; border: none; border-radius: 8px; padding: 12px; font-family: 'DM Mono', monospace; font-size: 13px; cursor: pointer; }
+
+    /* ---- Pulse animation ---- */
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.55} }
+    .pulse { animation: pulse 2s infinite; }
+
+    /* ---- Install banner ---- */
+    .install-banner {
+      background: #1a1f2e; border: 1px solid #2d3748;
+      border-radius: 10px; padding: 12px 14px;
+      margin-bottom: 16px;
+      display: flex; align-items: center; gap: 12px;
+    }
+    .install-text { flex: 1; font-size: 12px; color: #718096; line-height: 1.4; }
+    .install-text strong { color: #e2e8f0; }
+    .btn-install { background: #e8b86d; color: #0d0f14; border: none; border-radius: 6px; padding: 8px 14px; font-family: 'DM Mono', monospace; font-size: 12px; font-weight: 500; cursor: pointer; white-space: nowrap; flex-shrink: 0; }
+    .btn-dismiss { background: none; border: none; color: #4a5568; font-size: 18px; cursor: pointer; padding: 0 4px; flex-shrink: 0; }
+  </style>
+</head>
+<body>
+<div id="app">
+  <div class="header">
+    <div>
+      <div class="header-title">BILLS TRACKER</div>
+      <div class="header-sub" id="header-sub">Loading…</div>
+    </div>
+    <button class="btn-add" onclick="openAdd()">+ Add Bill</button>
+  </div>
+  <div class="body">
+    <div id="install-banner" class="install-banner" style="display:none">
+      <div class="install-text"><strong>Add to Home Screen</strong><br>Tap the share icon → "Add to Home Screen" for app-like access.</div>
+      <button class="btn-dismiss" onclick="dismissInstall()">✕</button>
+    </div>
+    <div class="summary-grid" id="summary-grid"></div>
+    <div class="filters" id="filters"></div>
+    <div class="bill-list" id="bill-list"></div>
+    <div class="breakdown" id="breakdown"></div>
+  </div>
+</div>
+
+<!-- Form modal -->
+<div id="form-overlay" class="overlay" style="display:none" onclick="closeForm(event)">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-title" id="form-title">New Bill</div>
+    <div class="field">
+      <label class="field-label">Bill Name</label>
+      <input type="text" id="f-name" placeholder="e.g. Scottish Power"/>
+    </div>
+    <div class="field-row" style="margin-bottom:13px">
+      <div>
+        <label class="field-label">Amount (£)</label>
+        <input type="number" id="f-amount" placeholder="0.00" step="0.01" min="0"/>
+      </div>
+      <div>
+        <label class="field-label">Due Day of Month</label>
+        <input type="number" id="f-day" placeholder="1–28" min="1" max="28"/>
+      </div>
+    </div>
+    <div class="field-row" style="margin-bottom:13px">
+      <div>
+        <label class="field-label">Category</label>
+        <select id="f-cat"></select>
+      </div>
+      <div>
+        <label class="field-label">Recurrence</label>
+        <select id="f-rec"></select>
+      </div>
+    </div>
+    <div class="field">
+      <label class="field-label">Notes (optional)</label>
+      <textarea id="f-notes" rows="2" placeholder="Any notes…"></textarea>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeFormDirect()">Cancel</button>
+      <button class="btn-save" id="form-save-btn" onclick="submitForm()">Add Bill</button>
+    </div>
+  </div>
+</div>
+
+<!-- Delete confirm -->
+<div id="del-overlay" class="overlay" style="display:none;align-items:center" onclick="closeDelete(event)">
+  <div class="del-modal" onclick="event.stopPropagation()">
+    <div class="del-title">Delete this bill?</div>
+    <div class="del-sub">This cannot be undone.</div>
+    <div class="del-actions">
+      <button class="btn-cancel" onclick="closeDeleteDirect()">Cancel</button>
+      <button class="btn-del" onclick="confirmDelete()">Delete</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const CATEGORIES = ["Housing","Utilities","Transport","Subscriptions","Insurance","Food","Health","Other"];
+const RECURRENCE = ["One-time","Weekly","Monthly","Quarterly","Annually"];
+const CAT_COLORS = { Housing:"#e8b86d", Utilities:"#7eb8f7", Transport:"#a8e6cf", Subscriptions:"#d4a5f5", Insurance:"#f7a8a8", Food:"#f5d08a", Health:"#a8d8ea", Other:"#c9c9c9" };
+
+const DEFAULT_BILLS = [
+  { id:1, name:"Rent", amount:950, dueDay:1, category:"Housing", recurrence:"Monthly", paid:false, notes:"" },
+  { id:2, name:"Council Tax", amount:142, dueDay:1, category:"Housing", recurrence:"Monthly", paid:false, notes:"" },
+  { id:3, name:"Scottish Power", amount:89, dueDay:15, category:"Utilities", recurrence:"Monthly", paid:false, notes:"" },
+  { id:4, name:"Netflix", amount:17.99, dueDay:12, category:"Subscriptions", recurrence:"Monthly", paid:true, notes:"" }
+];
+
+let bills = [];
+let activeFilter = "All";
+let editId = null;
+let deleteId = null;
+
+// --- Storage ---
+function save() { localStorage.setItem('bills-tracker', JSON.stringify(bills)); }
+function load() {
+  const raw = localStorage.getItem('bills-tracker');
+  bills = raw ? JSON.parse(raw) : DEFAULT_BILLS;
+}
+
+// --- Date utils ---
+function daysUntil(dueDay) {
+  const today = new Date(); today.setHours(0,0,0,0);
+  const now = new Date();
+  const due = new Date(now.getFullYear(), now.getMonth(), dueDay);
+  due.setHours(0,0,0,0);
+  return Math.ceil((due - today) / 86400000);
+}
+function getStatus(bill) {
+  if (bill.paid) return { label:"Paid", color:"#4caf50", urgent:false };
+  const d = daysUntil(bill.dueDay);
+  if (d < 0) return { label:"Overdue", color:"#e53935", urgent:true };
+  if (d === 0) return { label:"Due today", color:"#ff6f00", urgent:true };
+  if (d <= 3) return { label:`Due in ${d}d`, color:"#ff9800", urgent:true };
+  return { label:`Due in ${d}d`, color:"#718096", urgent:false };
+}
+
+// --- Render ---
+function render() {
+  const now = new Date();
+  const monthName = now.toLocaleString('default',{month:'long', year:'numeric'});
+  document.getElementById('header-sub').textContent = monthName;
+
+  // Summary
+  const totalDue = bills.filter(b=>!b.paid).reduce((s,b)=>s+b.amount,0);
+  const totalPaid = bills.filter(b=>b.paid).reduce((s,b)=>s+b.amount,0);
+  const overdue = bills.filter(b=>!b.paid && daysUntil(b.dueDay)<0).length;
+  const soon = bills.filter(b=>!b.paid && daysUntil(b.dueDay)>=0 && daysUntil(b.dueDay)<=3).length;
+
+  const cards = [
+    { label:"Still Owed", value:`£${totalDue.toFixed(2)}`, sub:`${bills.filter(b=>!b.paid).length} bills`, color:"#e8b86d" },
+    { label:"Paid This Month", value:`£${totalPaid.toFixed(2)}`, sub:`${bills.filter(b=>b.paid).length} bills`, color:"#4caf50" },
+    { label:"Overdue", value:overdue, sub:"bills", color:overdue>0?"#e53935":"#2d3748", urgent:overdue>0 },
+    { label:"Due Soon", value:soon, sub:"within 3 days", color:soon>0?"#ff9800":"#2d3748" },
+  ];
+  document.getElementById('summary-grid').innerHTML = cards.map(c=>`
+    <div class="summary-card${c.urgent?' urgent':''}">
+      <div class="summary-label">${c.label}</div>
+      <div class="summary-value${c.urgent?' pulse':''}" style="color:${c.color}">${c.value}</div>
+      <div class="summary-sub">${c.sub}</div>
+    </div>`).join('');
+
+  // Filters
+  const filterOpts = ["All","Unpaid","Paid",...CATEGORIES];
+  document.getElementById('filters').innerHTML = filterOpts.map(f=>`
+    <div class="chip${activeFilter===f?' active':''}" onclick="setFilter('${f}')">${f}</div>`).join('');
+
+  // Bills
+  let filtered = activeFilter==="All" ? bills
+    : activeFilter==="Unpaid" ? bills.filter(b=>!b.paid)
+    : activeFilter==="Paid" ? bills.filter(b=>b.paid)
+    : bills.filter(b=>b.category===activeFilter);
+
+  const sorted = [...filtered].sort((a,b)=>{
+    if(a.paid!==b.paid) return a.paid?1:-1;
+    return a.dueDay - b.dueDay;
+  });
+
+  const listEl = document.getElementById('bill-list');
+  if(sorted.length===0){
+    listEl.innerHTML = `<div class="empty">No bills found. Tap "+ Add Bill" to start.</div>`;
+  } else {
+    listEl.innerHTML = sorted.map((bill,i)=>{
+      const st = getStatus(bill);
+      return `<div class="bill-row${bill.paid?' paid':''}">
+        <div class="check-btn${bill.paid?' done':''}" onclick="togglePaid(${bill.id})">
+          ${bill.paid?`<svg width="11" height="11" viewBox="0 0 11 11"><path d="M2 5.5l2.5 2.5 4.5-4.5" stroke="#fff" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`:''}
+        </div>
+        <div class="cat-dot" style="background:${CAT_COLORS[bill.category]||'#888'}"></div>
+        <div class="bill-info">
+          <div class="bill-name">${bill.name}</div>
+          <div class="bill-meta">${bill.category} · ${bill.recurrence} · Day ${bill.dueDay}</div>
+        </div>
+        <div class="bill-amount">£${bill.amount.toFixed(2)}</div>
+        <div class="bill-status" style="background:${st.color}22;color:${st.color}">${st.label}</div>
+        <div class="row-actions">
+          <button class="row-btn" style="color:#718096" onclick="openEdit(${bill.id})">Edit</button>
+          <button class="row-btn" style="color:#e53935" onclick="askDelete(${bill.id})">✕</button>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  // Breakdown
+  const grand = bills.reduce((s,b)=>s+b.amount,0);
+  const usedCats = CATEGORIES.filter(c=>bills.some(b=>b.category===c));
+  document.getElementById('breakdown').innerHTML = usedCats.length===0 ? '' :
+    `<div class="section-label">By Category</div>` +
+    usedCats.map(cat=>{
+      const total = bills.filter(b=>b.category===cat).reduce((s,b)=>s+b.amount,0);
+      const pct = grand>0?(total/grand)*100:0;
+      return `<div class="cat-row">
+        <div class="cat-row-header">
+          <span style="color:#718096">${cat}</span>
+          <span style="color:${CAT_COLORS[cat]}">£${total.toFixed(2)}</span>
+        </div>
+        <div class="cat-bar-bg"><div class="cat-bar-fill" style="width:${pct}%;background:${CAT_COLORS[cat]}"></div></div>
+      </div>`;
+    }).join('');
+  document.getElementById('breakdown').style.display = usedCats.length===0?'none':'block';
+}
+
+// --- Actions ---
+function setFilter(f) { activeFilter = f; render(); }
+
+function togglePaid(id) {
+  bills = bills.map(b=>b.id===id?{...b, paid:!b.paid}:b);
+  save(); render();
+}
+
+// --- Form ---
+function populateFormSelects() {
+  document.getElementById('f-cat').innerHTML = CATEGORIES.map(c=>`<option>${c}</option>`).join('');
+  document.getElementById('f-rec').innerHTML = RECURRENCE.map(r=>`<option>${r}</option>`).join('');
+}
+
+function openAdd() {
+  editId = null;
+  populateFormSelects();
+  document.getElementById('form-title').textContent = 'New Bill';
+  document.getElementById('form-save-btn').textContent = 'Add Bill';
+  document.getElementById('f-name').value = '';
+  document.getElementById('f-amount').value = '';
+  document.getElementById('f-day').value = '';
+  document.getElementById('f-cat').value = 'Housing';
+  document.getElementById('f-rec').value = 'Monthly';
+  document.getElementById('f-notes').value = '';
+  document.getElementById('form-overlay').style.display = 'flex';
+}
+
+function openEdit(id) {
+  editId = id;
+  const bill = bills.find(b=>b.id===id);
+  populateFormSelects();
+  document.getElementById('form-title').textContent = 'Edit Bill';
+  document.getElementById('form-save-btn').textContent = 'Save Changes';
+  document.getElementById('f-name').value = bill.name;
+  document.getElementById('f-amount').value = bill.amount;
+  document.getElementById('f-day').value = bill.dueDay;
+  document.getElementById('f-cat').value = bill.category;
+  document.getElementById('f-rec').value = bill.recurrence;
+  document.getElementById('f-notes').value = bill.notes||'';
+  document.getElementById('form-overlay').style.display = 'flex';
+}
+
+function submitForm() {
+  const name = document.getElementById('f-name').value.trim();
+  const amount = parseFloat(document.getElementById('f-amount').value);
+  const dueDay = parseInt(document.getElementById('f-day').value);
+  if(!name || isNaN(amount) || isNaN(dueDay) || dueDay<1 || dueDay>28) {
+    alert('Please fill in name, amount, and a due day between 1–28.');
+    return;
+  }
+  const entry = { name, amount, dueDay, category:document.getElementById('f-cat').value, recurrence:document.getElementById('f-rec').value, notes:document.getElementById('f-notes').value };
+  if(editId!==null) {
+    bills = bills.map(b=>b.id===editId?{...b,...entry}:b);
+  } else {
+    bills.push({id:Date.now(),...entry,paid:false});
+  }
+  save(); render();
+  document.getElementById('form-overlay').style.display = 'none';
+}
+
+function closeForm(e) { if(e.target===document.getElementById('form-overlay')) closeFormDirect(); }
+function closeFormDirect() { document.getElementById('form-overlay').style.display = 'none'; }
+
+// --- Delete ---
+function askDelete(id) { deleteId=id; document.getElementById('del-overlay').style.display = 'flex'; }
+function closeDelete(e) { if(e.target===document.getElementById('del-overlay')) closeDeleteDirect(); }
+function closeDeleteDirect() { document.getElementById('del-overlay').style.display = 'none'; deleteId=null; }
+function confirmDelete() { bills=bills.filter(b=>b.id!==deleteId); save(); render(); closeDeleteDirect(); }
+
+// --- Install banner ---
+function dismissInstall() {
+  document.getElementById('install-banner').style.display = 'none';
+  localStorage.setItem('install-dismissed','1');
+}
+function checkInstallBanner() {
+  const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  const isStandalone = window.navigator.standalone;
+  const dismissed = localStorage.getItem('install-dismissed');
+  if(isIOS && !isStandalone && !dismissed) {
+    document.getElementById('install-banner').style.display = 'flex';
+  }
+}
+
+// --- Service Worker ---
+if('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').catch(()=>{});
+}
+
+// --- Init ---
+load();
+render();
+checkInstallBanner();
+</script>
+</body>
+</html>
