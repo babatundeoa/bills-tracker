@@ -261,15 +261,30 @@
 </div>
 
 <script>
-const CATEGORIES = ["Housing","Utilities","Transport","Subscriptions","Insurance","Food","Health","Other"];
+const CATEGORIES = ["Housing","Utilities","Transport","Subscriptions","Insurance","Food","Health","Loan","Other"];
 const RECURRENCE = ["One-time","Weekly","Monthly","Quarterly","Annually"];
-const CAT_COLORS = { Housing:"#e8b86d", Utilities:"#7eb8f7", Transport:"#a8e6cf", Subscriptions:"#d4a5f5", Insurance:"#f7a8a8", Food:"#f5d08a", Health:"#a8d8ea", Other:"#c9c9c9" };
+const CAT_COLORS = { Housing:"#e8b86d", Utilities:"#7eb8f7", Transport:"#a8e6cf", Subscriptions:"#d4a5f5", Insurance:"#f7a8a8", Food:"#f5d08a", Health:"#a8d8ea", Loan:"#ff8a65", Other:"#c9c9c9" };
 
 const DEFAULT_BILLS = [
-  { id:1, name:"Rent", amount:950, dueDay:1, category:"Housing", recurrence:"Monthly", paid:false, notes:"" },
-  { id:2, name:"Council Tax", amount:142, dueDay:1, category:"Housing", recurrence:"Monthly", paid:false, notes:"" },
-  { id:3, name:"Scottish Power", amount:89, dueDay:15, category:"Utilities", recurrence:"Monthly", paid:false, notes:"" },
-  { id:4, name:"Netflix", amount:17.99, dueDay:12, category:"Subscriptions", recurrence:"Monthly", paid:true, notes:"" }
+  { id:1,  name:"Rent",               amount:675,   dueDay:1,  category:"Housing",   recurrence:"Monthly", paid:false, notes:"" },
+  { id:2,  name:"Council Tax",        amount:144,   dueDay:28, category:"Housing",   recurrence:"Monthly", paid:false, notes:"" },
+  { id:3,  name:"Octopus Energy",     amount:112,   dueDay:1,  category:"Utilities", recurrence:"Monthly", paid:false, notes:"" },
+  { id:4,  name:"Food & Groceries",   amount:350,   dueDay:1,  category:"Food",      recurrence:"Monthly", paid:false, notes:"" },
+  { id:5,  name:"Nursery",            amount:130,   dueDay:1,  category:"Other",     recurrence:"Monthly", paid:false, notes:"" },
+  { id:6,  name:"Virgin Media",       amount:25,    dueDay:23, category:"Utilities", recurrence:"Monthly", paid:false, notes:"" },
+  { id:7,  name:"NCO Europe Ltd",     amount:5,     dueDay:27, category:"Loan",      recurrence:"Monthly", paid:false, notes:"" },
+  { id:8,  name:"Vanquis Bank",       amount:100,   dueDay:28, category:"Loan",      recurrence:"Monthly", paid:false, notes:"Due 30th — adjusted to 28th" },
+  { id:9,  name:"Ovo Energy",         amount:13,    dueDay:1,  category:"Loan",      recurrence:"Monthly", paid:false, notes:"" },
+  { id:10, name:"Klarna",             amount:18,    dueDay:28, category:"Loan",      recurrence:"Monthly", paid:false, notes:"" },
+  { id:11, name:"Moorcroft",          amount:6.21,  dueDay:1,  category:"Loan",      recurrence:"Monthly", paid:false, notes:"" },
+  { id:12, name:"Credit Link",        amount:5,     dueDay:1,  category:"Loan",      recurrence:"Monthly", paid:false, notes:"" },
+  { id:13, name:"3 Mobile",           amount:16,    dueDay:7,  category:"Utilities", recurrence:"Monthly", paid:false, notes:"" },
+  { id:14, name:"Wife Klarna",        amount:31,    dueDay:23, category:"Loan",      recurrence:"Monthly", paid:false, notes:"" },
+  { id:15, name:"Very",               amount:15,    dueDay:1,  category:"Loan",      recurrence:"Monthly", paid:false, notes:"" },
+  { id:16, name:"Wife Very",          amount:15,    dueDay:1,  category:"Loan",      recurrence:"Monthly", paid:false, notes:"" },
+  { id:17, name:"Next",               amount:10,    dueDay:24, category:"Loan",      recurrence:"Monthly", paid:false, notes:"" },
+  { id:18, name:"Transport",          amount:70,    dueDay:1,  category:"Utilities", recurrence:"Monthly", paid:false, notes:"" },
+  { id:19, name:"Kids Milk",          amount:140,   dueDay:1,  category:"Utilities", recurrence:"Monthly", paid:false, notes:"" }
 ];
 
 let bills = [];
